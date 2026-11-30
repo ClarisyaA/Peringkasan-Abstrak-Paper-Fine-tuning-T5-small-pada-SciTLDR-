@@ -45,7 +45,7 @@ Mahasiswa tingkat akhir harus menyaring puluhan sampai ratusan calon referensi s
    pip install -r requirements.txt
    streamlit run dashboard/app.py
    ```
-   Model (242 MB) tidak disimpan di GitHub. Unduh folder `t5-small-scitldr-best` dari `hasil_kelompok2.zip` (keluaran notebook) dan taruh di `model/t5-small-scitldr-best/`. Tanpa model, mode *Contoh paper* tetap jalan karena TLDR-nya sudah dibuat notebook (`outputs/prediksi_test.csv`). Semantic Scholar tanpa API key memakai kuota bersama sehingga sering menolak (HTTP 429); isi environment variable `S2_API_KEY` bila punya key, atau pakai OpenAlex. Font Fraunces dan Plus Jakarta Sans (SIL Open Font License) disertakan di `dashboard/static/` supaya tampilan tetap sama tanpa internet.
+   Bobot model (`model.safetensors`, 242 MB) terlalu besar untuk repo, jadi disimpan sebagai lampiran [GitHub Release v1.0](https://github.com/ClarisyaA/Peringkasan-Abstrak-Paper-Fine-tuning-T5-small-pada-SciTLDR-/releases/tag/v1.0); konfigurasi dan tokenizer-nya ada di `model/t5-small-scitldr-best/`. Dashboard mengunduh bobot itu otomatis saat pertama kali meringkas (sekali saja). Tanpa koneksi, salin `model.safetensors` dari `hasil_kelompok2.zip` (keluaran notebook) ke folder tersebut. Mode *Contoh paper* tidak butuh model karena TLDR-nya sudah dibuat notebook (`outputs/prediksi_test.csv`). Semantic Scholar tanpa API key memakai kuota bersama sehingga sering menolak (HTTP 429); isi environment variable `S2_API_KEY` bila punya key, atau pakai OpenAlex. Font Fraunces dan Plus Jakarta Sans (SIL Open Font License) disertakan di `dashboard/static/` supaya tampilan tetap sama tanpa internet.
 
 ## Keterbatasan
 

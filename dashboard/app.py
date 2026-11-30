@@ -105,7 +105,6 @@ def cari(db, q, n, tahun):
 R = core.load_ringkasan()
 SR = R["seleksi_referensi"]
 AB, ALAT = SR["Abstrak lengkap"], SR[NAMA_ALAT]
-ADA_MODEL = core.MODEL_DIR.exists()
 
 # ---------------------------------------------------------------- hero
 st.markdown(f"""
@@ -149,14 +148,10 @@ with tab_alat:
         st.markdown("<div class='note'>Diambil dari 618 paper ilmu komputer (dataset SciTLDR). Ringkasannya sudah "
                     "disiapkan di notebook, jadi hasil langsung muncul.</div>", unsafe_allow_html=True)
 
-    butuh_model = sumber != "Contoh paper"
-    if butuh_model and not ADA_MODEL:
-        st.warning("Model peringkas belum terpasang di komputer ini, jadi pilihan ini belum bisa dipakai. "
-                   "Pilih *Contoh paper*, atau taruh model di `model/t5-small-scitldr-best` (lihat README).")
 
     step(3, "Ringkas dan urutkan")
     if st.button("Ringkas dan urutkan", type="primary", icon=":material/auto_awesome_motion:",
-                 disabled=(butuh_model and not ADA_MODEL) or not core.clean(topik)):
+                 disabled=not core.clean(topik)):
         try:
             if sumber == "Cari otomatis":
                 with st.spinner(f"Mencari paper di {db}..."):
@@ -178,6 +173,14 @@ with tab_alat:
                                    "tldr": t[core.KOLOM_T5], "tldr_manusia": t.tldr_manusia,
                                    "link": "https://openreview.net/forum?id=" + t.paper_id})
 
+            if "tldr" not in df and not core.model_ada():
+                try:
+                    with st.spinner("Mengunduh model peringkas (242 MB, hanya sekali di awal)..."):
+                        core.unduh_model()
+                except OSError:
+                    st.error("Model peringkas belum bisa diunduh, jadi paper belum bisa diringkas. Coba lagi nanti, "
+                             "atau pakai *Contoh paper* yang ringkasannya sudah disiapkan.")
+                    st.stop()
             if "tldr" not in df:
                 with st.spinner(f"Meringkas {len(df)} paper... (sekitar 1 detik per paper)"):
                     df["tldr"] = tldr_cached(tuple(df.abstrak))

@@ -1,7 +1,9 @@
+# torch versi CPU (jauh lebih kecil, cukup untuk T5-small)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
 streamlit>=1.40
 pandas
 scikit-learn
 altair
 transformers
 sentencepiece
-torch

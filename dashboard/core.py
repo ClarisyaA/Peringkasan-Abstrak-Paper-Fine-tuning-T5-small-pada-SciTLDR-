@@ -39,6 +39,28 @@ def menit_baca(teks):
 
 
 # ---------- Model ----------
+# Bobot model (242 MB) terlalu besar untuk repo GitHub, jadi disimpan sebagai lampiran GitHub Release.
+# Konfigurasi dan tokenizer (kecil) tetap ikut di repo, di MODEL_DIR.
+MODEL_URL = os.environ.get(
+    "MODEL_URL", "https://github.com/ClarisyaA/Peringkasan-Abstrak-Paper-Fine-tuning-T5-small-pada-SciTLDR-"
+                 "/releases/download/v1.0/model.safetensors")
+BOBOT = MODEL_DIR / "model.safetensors"
+
+
+def model_ada():
+    return BOBOT.exists()
+
+
+def unduh_model(url=MODEL_URL, timeout=60):
+    """Unduh bobot model sekali saja; ditulis ke file sementara dulu supaya unduhan yang putus tidak tertinggal."""
+    sementara = BOBOT.with_suffix(".part")
+    req = urllib.request.Request(url, headers={"User-Agent": "UAS-ML-Kelompok2-SciTLDR"})
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(sementara, "wb") as f:
+        while blok := r.read(1 << 20):
+            f.write(blok)
+    sementara.replace(BOBOT)
+
+
 def load_model(path=MODEL_DIR):
     from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(path)

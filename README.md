@@ -37,7 +37,7 @@ Mahasiswa tingkat akhir harus menyaring puluhan sampai ratusan calon referensi s
 4. **Presentasi**&nbsp;  
    PPT: \<\< link \>\>  
 5. **Dashboard "Asisten Seleksi Referensi Skripsi"**&nbsp;  
-   Folder: [`dashboard/`](dashboard/) di repo ini (Streamlit).&nbsp;  
+   Folder: [https\://github.com/ClarisyaA/Peringkasan-Abstrak-Paper-Fine-tuning-T5-small-pada-SciTLDR-/tree/main/dashboard](https://github.com/ClarisyaA/Peringkasan-Abstrak-Paper-Fine-tuning-T5-small-pada-SciTLDR-/tree/main/dashboard) (Streamlit).&nbsp;  
    Alur pakai: tulis topik skripsi → ambil calon referensi (cari otomatis di OpenAlex atau Semantic Scholar, tempel abstrak sendiri, atau contoh 618 paper uji SciTLDR) → dashboard menulis TLDR dengan T5-small fine-tuned (beam 8, sama dengan notebook) dan mengurutkan paper dengan kemiripan TF-IDF antara topik dan TLDR + abstrak → centang paper yang mau dibaca lengkap dan unduh daftarnya sebagai CSV. Tab *Seberapa bisa dipercaya?* menampilkan hasil evaluasi yang dibaca langsung dari `outputs/ringkasan_hasil.json`.
 
    Cara menjalankan:

@@ -38,14 +38,14 @@ Mahasiswa tingkat akhir harus menyaring puluhan sampai ratusan calon referensi s
    PPT: \<\< link \>\>  
 5. **Dashboard "Asisten Seleksi Referensi Skripsi"**&nbsp;  
    Folder: [`dashboard/`](dashboard/) di repo ini (Streamlit).&nbsp;  
-   Alur pakai: tulis topik skripsi → ambil calon referensi (cari di OpenAlex, tempel abstrak sendiri, atau contoh 618 paper uji SciTLDR) → dashboard menulis TLDR dengan T5-small fine-tuned (beam 8, sama dengan notebook) dan mengurutkan paper dengan kemiripan TF-IDF antara topik dan TLDR + abstrak → centang paper yang mau dibaca lengkap dan unduh daftarnya sebagai CSV. Tab *Seberapa bisa dipercaya?* menampilkan hasil evaluasi yang dibaca langsung dari `outputs/ringkasan_hasil.json`.
+   Alur pakai: tulis topik skripsi → ambil calon referensi (cari otomatis di OpenAlex atau Semantic Scholar, tempel abstrak sendiri, atau contoh 618 paper uji SciTLDR) → dashboard menulis TLDR dengan T5-small fine-tuned (beam 8, sama dengan notebook) dan mengurutkan paper dengan kemiripan TF-IDF antara topik dan TLDR + abstrak → centang paper yang mau dibaca lengkap dan unduh daftarnya sebagai CSV. Tab *Seberapa bisa dipercaya?* menampilkan hasil evaluasi yang dibaca langsung dari `outputs/ringkasan_hasil.json`.
 
    Cara menjalankan:
    ```bash
    pip install -r requirements.txt
    streamlit run dashboard/app.py
    ```
-   Model (242 MB) tidak disimpan di GitHub. Unduh folder `t5-small-scitldr-best` dari `hasil_kelompok2.zip` (keluaran notebook) dan taruh di `model/t5-small-scitldr-best/`. Tanpa model, mode *Contoh: paper uji SciTLDR* tetap jalan karena TLDR-nya sudah dibuat notebook (`outputs/prediksi_test.csv`).
+   Model (242 MB) tidak disimpan di GitHub. Unduh folder `t5-small-scitldr-best` dari `hasil_kelompok2.zip` (keluaran notebook) dan taruh di `model/t5-small-scitldr-best/`. Tanpa model, mode *Contoh paper* tetap jalan karena TLDR-nya sudah dibuat notebook (`outputs/prediksi_test.csv`). Semantic Scholar tanpa API key memakai kuota bersama sehingga sering menolak (HTTP 429); isi environment variable `S2_API_KEY` bila punya key, atau pakai OpenAlex. Font Fraunces dan Plus Jakarta Sans (SIL Open Font License) disertakan di `dashboard/static/` supaya tampilan tetap sama tanpa internet.
 
 ## Keterbatasan
 

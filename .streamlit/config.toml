@@ -1,6 +1,29 @@
+[server]
+enableStaticServing = true
+
 [theme]
-primaryColor = "#2a78d6"
-font = "sans serif"
+base = "light"
+primaryColor = "#2f5bd3"
+backgroundColor = "#f7f5f0"
+secondaryBackgroundColor = "#efece4"
+textColor = "#1c1f26"
+borderColor = "#e3dfd5"
+baseRadius = "10px"
+font = "Plus Jakarta Sans, sans-serif"
+headingFont = "Fraunces, Georgia, serif"
+
+[[theme.fontFaces]]
+family = "Plus Jakarta Sans"
+url = "app/static/PlusJakartaSans.woff2"
+weight = "400 700"
+
+[[theme.fontFaces]]
+family = "Fraunces"
+url = "app/static/Fraunces.woff2"
+weight = "500 600"
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false

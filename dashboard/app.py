@@ -2,27 +2,76 @@
 
 Jalankan dari folder proyek:  streamlit run dashboard/app.py
 """
+import html
+import urllib.error
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
 import core
 
-AKSEN, ABU = "#2a78d6", "#a8a7a1"
+AKSEN, ABU, TINTA, REDUP = "#2f5bd3", "#c9c5ba", "#1c1f26", "#6b6a63"
 CONTOH_TOPIK = "graph neural networks for node classification and representation learning"
 NAMA_ALAT = "TLDR T5 + abstrak (dipakai alat)"
 
 st.set_page_config(page_title="Asisten Seleksi Referensi", page_icon=":material/menu_book:", layout="centered")
 st.markdown("""<style>
-.block-container {padding-top: 2.5rem; max-width: 820px;}
-.tldr {font-size: 1.05rem; line-height: 1.55; margin: .15rem 0 .35rem;}
-.meta {color: var(--text-color); opacity: .62; font-size: .85rem;}
+.block-container {padding-top: 2.2rem; max-width: 860px;}
+.serif {font-family: 'Fraunces', Georgia, serif;}
+.eyebrow {font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: #6b6a63; font-weight: 600;}
+.hero-title {font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 2.55rem; line-height: 1.12;
+             color: #1c1f26; margin: .35rem 0 .7rem; letter-spacing: -.01em;}
+.hero-title em {font-style: normal; color: #2f5bd3;}
+.hero-sub {font-size: 1.05rem; color: #46454f; max-width: 640px; line-height: 1.6; margin-bottom: 1.3rem;}
+.stats {display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: .2rem 0 1.6rem;}
+.stat {background: #fff; border: 1px solid #e3dfd5; border-radius: 14px; padding: 14px 16px;}
+.stat b {display: block; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 1.7rem;
+         line-height: 1.15; color: #1c1f26;}
+.stat span {font-size: .84rem; color: #5d5c56; line-height: 1.4; display: block; margin-top: 2px;}
+.step {display: flex; align-items: center; gap: .6rem; margin: 1.3rem 0 .35rem; font-weight: 600; font-size: 1rem;}
+.step i {font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: #2f5bd3; color: #fff;
+         display: inline-grid; place-items: center; font-size: .8rem; flex: none;}
+.step small {font-weight: 400; color: #6b6a63; font-size: .85rem;}
+.ringkas {background: #e9eefb; border-radius: 12px; padding: 14px 18px; margin: .4rem 0 1rem; line-height: 1.55;}
+.ringkas b {font-family: 'Fraunces', Georgia, serif; font-size: 1.15rem;}
+.card {display: flex; gap: 16px; align-items: flex-start;}
+.rank {font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 1.75rem; color: #2f5bd3;
+       min-width: 2.1rem; line-height: 1;}
+.body {flex: 1; min-width: 0;}
+.chips {display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: .35rem;}
+.chips .chip {font-size: .74rem; padding: 2px 9px; border-radius: 999px; background: #efece4; color: #4a4943;}
+.match {display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; color: #4a4943;}
+.match .bar {width: 64px; height: 5px; background: #e3dfd5; border-radius: 4px; overflow: hidden;}
+.match .bar div {height: 100%; background: #2f5bd3; border-radius: 4px;}
+.ptitle {font-weight: 600; font-size: .95rem; color: #1c1f26; margin-bottom: .25rem;}
+.ptitle a {color: inherit; text-decoration: none; border-bottom: 1px solid #d5d1c6;}
+.ptitle a:hover {color: #2f5bd3; border-color: #2f5bd3;}
+.tldr {font-size: 1.08rem; line-height: 1.6; color: #1c1f26;}
+.note {font-size: .85rem; color: #6b6a63;}
+div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.card) {background: #fff; border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(28,31,38,.04);}
+button[data-baseweb="tab"] p {font-size: .98rem; font-weight: 600;}
+@media (max-width: 640px) {.stats {grid-template-columns: 1fr;} .hero-title {font-size: 2rem;}}
 </style>""", unsafe_allow_html=True)
 
 
 def fmt(x, nd=1):
     # 43.34 -> '43,3' (gaya Indonesia)
     return f"{x:,.{nd}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def e(x):
+    return html.escape(str(x))
+
+
+def step(no, judul, catatan=""):
+    st.markdown(f"<div class='step'><i>{no}</i>{judul} <small>{catatan}</small></div>", unsafe_allow_html=True)
+
+
+def stats(items):
+    sel = "".join(f"<div class='stat'><b>{a}</b><span>{b}</span></div>" for a, b in items)
+    st.markdown(f"<div class='stats'>{sel}</div>", unsafe_allow_html=True)
 
 
 @st.cache_resource(show_spinner="Menyiapkan model peringkas (sekali saja)...")
@@ -42,58 +91,74 @@ def test_set():
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
-def openalex(q, n, tahun):
-    return core.search_openalex(q, n, tahun)
+def cari(db, q, n, tahun):
+    f = core.search_openalex if db == "OpenAlex" else core.search_semantic_scholar
+    return f(q, n, tahun).assign(sumber=db)
 
 
 R = core.load_ringkasan()
+SR = R["seleksi_referensi"]
+AB, ALAT = SR["Abstrak lengkap"], SR[NAMA_ALAT]
 ADA_MODEL = core.MODEL_DIR.exists()
 
-st.title("Asisten Seleksi Referensi Skripsi")
-st.write("Saring puluhan calon referensi dalam hitungan menit. Tulis topik skripsimu, lalu baca "
-         "**ringkasan satu kalimat (TLDR)** tiap paper untuk memutuskan mana yang perlu dibaca lengkap.")
+# ---------------------------------------------------------------- hero
+st.markdown(f"""
+<div class='eyebrow'>Asisten Seleksi Referensi Skripsi</div>
+<div class='hero-title'>Saring calon referensi <em>tanpa membaca</em> ratusan abstrak.</div>
+<div class='hero-sub'>Tulis topik skripsimu, kumpulkan paper, lalu baca ringkasan satu kalimat (TLDR) tiap paper
+untuk memutuskan mana yang layak dibaca lengkap.</div>""", unsafe_allow_html=True)
+stats([(f"{fmt(AB['waktu baca 100 paper (menit)'], 0)} → {fmt(ALAT['waktu baca 100 paper (menit)'], 0)} menit",
+        "waktu menyaring 100 paper"),
+       (f"{round(ALAT['Recall@10'])} dari 100", "paper yang dicari tetap di 10 teratas"),
+       (f"± {fmt(ALAT['kata dibaca/paper'], 0)} kata", f"per ringkasan, dari ± {fmt(AB['kata dibaca/paper'], 0)} kata abstrak")])
 
 tab_alat, tab_bukti = st.tabs(["Saring referensi", "Seberapa bisa diandalkan?"])
 
 # =====================================================================
 with tab_alat:
-    topik = st.text_input("1 · Topik skripsimu (dalam bahasa Inggris)", value=CONTOH_TOPIK,
+    step(1, "Topik skripsimu", "dalam bahasa Inggris")
+    topik = st.text_input("Topik", value=CONTOH_TOPIK, label_visibility="collapsed",
                           help="Pakai istilah yang biasa muncul di judul atau abstrak paper, "
                                "misalnya 'graph neural network', bukan 'jaringan saraf graf'.")
 
-    sumber = st.radio("2 · Ambil calon referensi dari",
-                      ["Cari otomatis (OpenAlex)", "Tempel abstrak sendiri", "Coba dengan contoh paper"],
-                      horizontal=True)
+    step(2, "Ambil calon referensi")
+    sumber = st.segmented_control("Sumber", ["Cari otomatis", "Tempel abstrak", "Contoh paper"],
+                                  default="Cari otomatis", label_visibility="collapsed") or "Cari otomatis"
 
-    if sumber == "Cari otomatis (OpenAlex)":
-        c1, c2, c3 = st.columns([3, 1, 1])
+    if sumber == "Cari otomatis":
+        c0, c1 = st.columns([1.3, 3])
+        db = c0.selectbox("Database", ["OpenAlex", "Semantic Scholar"])
         kueri = c1.text_input("Kata kunci pencarian", value=topik)
-        jumlah = c2.number_input("Jumlah paper", 5, 50, 25, step=5)
+        c2, c3 = st.columns(2)
+        jumlah = c2.slider("Jumlah paper", 5, 50, 25, step=5)
         tahun = c3.number_input("Terbit sejak", 1990, 2026, 2018)
-        st.caption("OpenAlex adalah katalog paper ilmiah terbuka. Hanya paper yang punya abstrak yang diambil.")
-    elif sumber == "Tempel abstrak sendiri":
-        teks = st.text_area("Tempel abstrak di sini. Pisahkan tiap paper dengan satu baris kosong.", height=220,
-                            placeholder="Abstrak paper pertama...\n\nAbstrak paper kedua...")
+        st.markdown("<div class='note'>Hanya paper yang punya abstrak yang diambil. Semantic Scholar tanpa API key "
+                    "berbagi kuota dengan pengguna lain, jadi kadang perlu dicoba ulang.</div>", unsafe_allow_html=True)
+    elif sumber == "Tempel abstrak":
+        teks = st.text_area("Abstrak", height=220, label_visibility="collapsed",
+                            placeholder="Tempel abstrak paper pertama...\n\nPisahkan tiap paper dengan satu baris "
+                                        "kosong, lalu tempel abstrak berikutnya...")
     else:
         jumlah = st.slider("Jumlah contoh paper", 20, 618, 100, step=10)
-        st.caption("Contoh diambil dari 618 paper ilmu komputer (dataset SciTLDR). "
-                   "Ringkasannya sudah disiapkan, jadi hasil langsung muncul.")
+        st.markdown("<div class='note'>Diambil dari 618 paper ilmu komputer (dataset SciTLDR). Ringkasannya sudah "
+                    "disiapkan di notebook, jadi hasil langsung muncul.</div>", unsafe_allow_html=True)
 
-    butuh_model = sumber != "Coba dengan contoh paper"
+    butuh_model = sumber != "Contoh paper"
     if butuh_model and not ADA_MODEL:
         st.warning("Model peringkas belum terpasang di komputer ini, jadi pilihan ini belum bisa dipakai. "
-                   "Pilih *Coba dengan contoh paper*, atau taruh model di `model/t5-small-scitldr-best` (lihat README).")
+                   "Pilih *Contoh paper*, atau taruh model di `model/t5-small-scitldr-best` (lihat README).")
 
-    if st.button("3 · Ringkas dan urutkan", type="primary", disabled=(butuh_model and not ADA_MODEL)
-                 or not core.clean(topik)):
+    step(3, "Ringkas dan urutkan")
+    if st.button("Ringkas dan urutkan", type="primary", icon=":material/auto_awesome_motion:",
+                 disabled=(butuh_model and not ADA_MODEL) or not core.clean(topik)):
         try:
-            if sumber == "Cari otomatis (OpenAlex)":
-                with st.spinner("Mencari paper..."):
-                    df = openalex(core.clean(kueri) or topik, int(jumlah), int(tahun))
+            if sumber == "Cari otomatis":
+                with st.spinner(f"Mencari paper di {db}..."):
+                    df = cari(db, core.clean(kueri) or topik, int(jumlah), int(tahun))
                 if df.empty:
                     st.info("Tidak ada paper yang ditemukan. Coba kata kunci yang lebih umum atau tahun yang lebih awal.")
                     st.stop()
-            elif sumber == "Tempel abstrak sendiri":
+            elif sumber == "Tempel abstrak":
                 abstracts = core.split_pasted(teks)
                 if not abstracts:
                     st.info("Tempel minimal satu abstrak dulu.")
@@ -113,58 +178,66 @@ with tab_alat:
             df["relevansi"] = core.rank(core.clean(topik), df.tldr.tolist(), df.abstrak.tolist())
             st.session_state.hasil = df.sort_values("relevansi", ascending=False).reset_index(drop=True)
             st.session_state.hasil_id = st.session_state.get("hasil_id", 0) + 1
+        except urllib.error.HTTPError as err:
+            if err.code == 429:
+                st.error("Semantic Scholar sedang membatasi akses. Tunggu sebentar lalu coba lagi, atau pakai OpenAlex.")
+            else:
+                st.error(f"Database menolak permintaan (HTTP {err.code}). Coba database lain.")
         except OSError:
-            st.error("Tidak bisa terhubung ke OpenAlex. Periksa koneksi internet, atau tempel abstrak sendiri.")
+            st.error("Tidak bisa terhubung ke database paper. Periksa koneksi internet, atau tempel abstrak sendiri.")
 
     hasil = st.session_state.get("hasil")
     if hasil is not None:
-        st.divider()
         m_abs, m_tldr = core.menit_baca(hasil.abstrak), core.menit_baca(hasil.tldr)
-        k1, k2, k3 = st.columns(3)
-        k1.metric("Paper", len(hasil))
-        k2.metric("Kalau baca semua abstrak", f"{fmt(m_abs)} mnt")
-        k3.metric("Kalau baca ringkasan saja", f"{fmt(m_tldr)} mnt",
-                  delta=f"hemat {fmt(100 * (1 - m_tldr / m_abs), 0)}%", delta_color="off")
-        st.caption("Paling atas = paling cocok dengan topikmu, dilihat dari kata-kata topik yang muncul di ringkasan "
-                   "dan abstrak. Skor kecocokan hanya untuk membandingkan paper di daftar ini.")
+        st.markdown(f"""<div class='ringkas'><b>{len(hasil)} paper</b> sudah diurutkan dari yang paling cocok.
+            Membaca semua ringkasannya cukup <b>± {fmt(m_tldr)} menit</b>, bukan {fmt(m_abs)} menit untuk semua
+            abstraknya.</div>""", unsafe_allow_html=True)
 
-        tampil = st.radio("Tampilkan", ["10 teratas", "Semua"], horizontal=True, label_visibility="collapsed")
+        c1, c2 = st.columns([2, 1])
+        tampil = c1.segmented_control("Tampilkan", ["10 teratas", "Semua"], default="10 teratas",
+                                      label_visibility="collapsed") or "10 teratas"
         n = 10 if tampil == "10 teratas" else len(hasil)
         hid = st.session_state.hasil_id
+        top = max(hasil.relevansi.max(), 1e-9)
 
         for i, p in hasil.head(n).iterrows():
+            chips = []
+            if pd.notna(p.get("tahun")):
+                chips.append(str(int(p.tahun)))
+            if pd.notna(p.get("sitasi")):
+                chips.append(f"dikutip {int(p.sitasi)}×")
+            if pd.notna(p.get("sumber")):
+                chips.append(p.sumber)
+            cocok = (f"<span class='match'><span class='bar'><div style='width:{100 * p.relevansi / top:.0f}%'></div>"
+                     f"</span>kecocokan {fmt(p.relevansi, 2)}</span>" if p.relevansi > 0
+                     else "<span class='match'>tidak ada kata dari topikmu</span>")
+            judul = e(p.judul) if pd.isna(p.get("link")) else f"<a href='{e(p.link)}' target='_blank'>{e(p.judul)}</a>"
             with st.container(border=True):
-                meta = [f"#{i + 1}", f"kecocokan {fmt(p.relevansi, 2)}"]
-                if pd.notna(p.get("tahun")):
-                    meta.append(str(int(p.tahun)))
-                if pd.notna(p.get("sitasi")):
-                    meta.append(f"dikutip {int(p.sitasi)}×")
-                if p.relevansi == 0:
-                    meta.append("tidak ada kata dari topikmu")
-                st.markdown(f"<div class='meta'>{' · '.join(meta)}</div>", unsafe_allow_html=True)
-                judul = p.judul if pd.isna(p.get("link")) else f"[{p.judul}]({p.link})"
-                st.markdown(f"**{judul}**")
-                st.markdown(f"<div class='tldr'>{p.tldr}</div>", unsafe_allow_html=True)
-                c1, c2 = st.columns([3, 2])
-                with c1.expander("Lihat abstrak"):
+                st.markdown(f"""<div class='card'><div class='rank'>{i + 1}</div><div class='body'>
+                    <div class='chips'>{''.join(f'<span class="chip">{e(c)}</span>' for c in chips)}{cocok}</div>
+                    <div class='ptitle'>{judul}</div><div class='tldr'>{e(p.tldr)}</div></div></div>""",
+                            unsafe_allow_html=True)
+                a, b = st.columns([3, 1.4])
+                with a.expander("Lihat abstrak"):
                     st.write(p.abstrak)
                     if pd.notna(p.get("tldr_manusia")):
                         st.caption(f"Sebagai pembanding, ringkasan yang ditulis manusia: {p.tldr_manusia}")
-                c2.checkbox("Simpan ke daftar baca", key=f"pilih_{hid}_{i}")
+                b.checkbox("Simpan ke daftar baca", key=f"pilih_{hid}_{i}")
 
         pilih = [i for i in hasil.index if st.session_state.get(f"pilih_{hid}_{i}")]
         unduh = hasil.loc[pilih] if pilih else hasil
         kolom = [c for c in ["judul", "tahun", "link", "relevansi", "tldr", "abstrak"] if c in unduh]
-        st.download_button(f"Unduh daftar baca ({len(pilih)} paper)" if pilih else "Unduh semua hasil",
-                           unduh[kolom].to_csv(index=False).encode("utf-8"), "daftar_referensi.csv", "text/csv")
-        st.caption("Ringkasan ini untuk menyaring, bukan untuk dikutip. Baca dan kutip dari paper aslinya.")
+        st.download_button(f"Unduh daftar baca ({len(pilih)} paper)" if pilih else "Unduh semua hasil (CSV)",
+                           unduh[kolom].to_csv(index=False).encode("utf-8"), "daftar_referensi.csv", "text/csv",
+                           icon=":material/download:", type="primary" if pilih else "secondary")
+        st.markdown("<div class='note'>Paling atas = paling banyak kata topikmu yang muncul di ringkasan dan "
+                    "abstraknya. Ringkasan ini untuk menyaring, bukan untuk dikutip; kutip dari paper aslinya.</div>",
+                    unsafe_allow_html=True)
 
 # =====================================================================
 with tab_bukti:
-    sr, rt = R["seleksi_referensi"], R["rouge_test"]
-    ab, alat = sr["Abstrak lengkap"], sr[NAMA_ALAT]
+    rt, ci = R["rouge_test"], R["rouge1_ci"][R["model"]]
     sig = {s["vs"]: s for s in R["signifikansi"]}
-    ci = R["rouge1_ci"][R["model"]]
     t5 = rt[R["model"]]
     n_uji = R["data"]["test"]
 
@@ -173,23 +246,24 @@ with tab_bukti:
 
     # ---- 1. Waktu
     st.subheader("Menyaring jadi jauh lebih cepat")
-    st.write(f"Abstrak rata-rata {fmt(ab['kata dibaca/paper'], 0)} kata, sedangkan ringkasannya hanya "
-             f"{fmt(alat['kata dibaca/paper'], 0)} kata. Untuk 100 calon referensi:")
-    w1, w2 = st.columns(2)
-    w1.metric("Baca semua abstrak", f"± {fmt(ab['waktu baca 100 paper (menit)'], 0)} menit")
-    w2.metric("Baca ringkasan saja", f"± {fmt(alat['waktu baca 100 paper (menit)'], 0)} menit")
+    st.write(f"Abstrak rata-rata {fmt(AB['kata dibaca/paper'], 0)} kata, sedangkan ringkasannya hanya "
+             f"{fmt(ALAT['kata dibaca/paper'], 0)} kata. Untuk 100 calon referensi:")
+    stats([(f"± {fmt(AB['waktu baca 100 paper (menit)'], 0)} menit", "kalau membaca semua abstrak"),
+           (f"± {fmt(ALAT['waktu baca 100 paper (menit)'], 0)} menit", "kalau membaca ringkasannya saja"),
+           (f"{fmt(100 * (1 - ALAT['waktu baca 100 paper (menit)'] / AB['waktu baca 100 paper (menit)']), 0)}%",
+            "waktu baca yang dihemat")])
 
     # ---- 2. Paper penting tidak terlewat
-    lain = {k: v for k, v in sr.items() if k not in (NAMA_ALAT, "Abstrak lengkap")}
+    lain = {k: v for k, v in SR.items() if k not in (NAMA_ALAT, "Abstrak lengkap")}
     lewat_min = round(100 - max(v["Recall@10"] for v in lain.values()))
     lewat_max = round(100 - min(v["Recall@10"] for v in lain.values()))
     st.subheader("Paper yang kamu cari tetap muncul di atas")
     st.write(f"Kami menguji: kalau kamu sedang mencari satu paper tertentu, apakah paper itu muncul di **10 teratas**? "
-             f"Dengan cara alat ini, berhasil **{round(alat['Recall@10'])} dari 100 kali**, sama dengan menyaring "
-             f"pakai abstrak lengkap ({round(ab['Recall@10'])} dari 100). Bedanya, yang kamu baca cukup ringkasannya.")
+             f"Dengan cara alat ini, berhasil **{round(ALAT['Recall@10'])} dari 100 kali**, sama dengan menyaring "
+             f"pakai abstrak lengkap ({round(AB['Recall@10'])} dari 100). Bedanya, yang kamu baca cukup ringkasannya.")
     label = {NAMA_ALAT: "Alat ini", "Abstrak lengkap": "Baca abstrak lengkap"}
     rec = pd.DataFrame([{"cara": k, "menit": v["waktu baca 100 paper (menit)"], "R10": v["Recall@10"],
-                         "lo": v["R@10 CI low"], "hi": v["R@10 CI high"]} for k, v in sr.items()])
+                         "lo": v["R@10 CI low"], "hi": v["R@10 CI high"]} for k, v in SR.items()])
     rec["sorot"] = rec.cara.isin(label)
     rec["label"] = rec.cara.map(label).fillna("")
     rec["tip"] = rec.apply(lambda r: f"{round(r.R10)} dari 100 kali ketemu · ±{fmt(r.menit, 0)} menit baca", axis=1)
@@ -199,14 +273,18 @@ with tab_bukti:
     yy = alt.Y("R10:Q", title="Paper dicari masuk 10 teratas (%)", scale=ys)
     base = alt.Chart(rec)
     chart = (base.mark_rule(strokeWidth=2).encode(x=x, y=alt.Y("lo:Q", scale=ys), y2="hi:Q", color=warna)
-             + base.mark_circle(size=90, opacity=1).encode(
+             + base.mark_circle(size=110, opacity=1, stroke="#ffffff", strokeWidth=2).encode(
                  x=x, y=yy, color=warna, tooltip=[alt.Tooltip("cara:N", title="Cara"),
                                                   alt.Tooltip("tip:N", title="Hasil")])
-             + base.transform_filter("datum.menit < 40").mark_text(align="left", dx=9, dy=-9, fontSize=12)
+             + base.transform_filter("datum.menit < 40").mark_text(align="left", dx=10, dy=-10, fontSize=12,
+                                                                   fontWeight=600, color=TINTA)
              .encode(x=x, y=yy, text="label:N")
-             + base.transform_filter("datum.menit >= 40").mark_text(align="right", dx=-9, dy=-9, fontSize=12)
+             + base.transform_filter("datum.menit >= 40").mark_text(align="right", dx=-10, dy=-10, fontSize=12,
+                                                                    fontWeight=600, color=TINTA)
              .encode(x=x, y=yy, text="label:N"))
-    st.altair_chart(chart.properties(height=300), use_container_width=True)
+    st.altair_chart(chart.properties(height=300).configure(font="Plus Jakarta Sans")
+                    .configure_axis(labelColor=REDUP, titleColor=REDUP, gridColor="#ebe7de", domainColor="#d5d1c6")
+                    .configure_view(stroke=None), use_container_width=True)
     st.caption(f"Makin ke kiri makin cepat dibaca, makin ke atas makin jarang paper penting terlewat. "
                f"Titik abu-abu adalah cara lain yang hanya memakai ringkasan untuk mengurutkan: memang cepat, "
                f"tetapi {lewat_min}–{lewat_max} dari 100 paper yang dicari terlewat.")
@@ -224,15 +302,18 @@ with tab_bukti:
             "Lead-1": "Kalimat pertama abstrak"}
     rg = pd.DataFrame([{"cara": nama[k], "R1": rt[k]["ROUGE-1"], "kami": k == R["model"]} for k in urut])
     rg["teks"] = rg.R1.map(fmt)
-    y = alt.Y("cara:N", sort=None, title=None, axis=alt.Axis(labelLimit=240))
+    y = alt.Y("cara:N", sort=None, title=None, axis=alt.Axis(labelLimit=240, labelColor=TINTA, labelFontSize=12))
     b = alt.Chart(rg)
-    bars = (b.mark_bar(cornerRadiusEnd=4, height=18).encode(
+    bars = (b.mark_bar(cornerRadiusEnd=4, height=20).encode(
                 x=alt.X("R1:Q", title="Kata yang sama dengan ringkasan manusia (%)", scale=alt.Scale(domain=[0, 50]),
                         axis=alt.Axis(tickCount=5)), y=y,
                 color=alt.condition("datum.kami", alt.value(AKSEN), alt.value(ABU)),
                 tooltip=[alt.Tooltip("cara:N", title="Cara"), alt.Tooltip("teks:N", title="Skor")])
-            + b.mark_text(align="left", dx=5, fontSize=12).encode(x="R1:Q", y=y, text="teks:N"))
-    st.altair_chart(bars.properties(height=210), use_container_width=True)
+            + b.mark_text(align="left", dx=6, fontSize=12, fontWeight=600, color=TINTA)
+            .encode(x="R1:Q", y=y, text="teks:N"))
+    st.altair_chart(bars.properties(height=220).configure(font="Plus Jakarta Sans")
+                    .configure_axis(labelColor=REDUP, titleColor=REDUP, gridColor="#ebe7de", domainColor="#d5d1c6")
+                    .configure_view(stroke=None), use_container_width=True)
 
     # ---- 4. Hati-hati
     fp = {f["model"]: f for f in R["faktual_proksi"]}[R["model"]]
@@ -267,8 +348,8 @@ Wilcoxon berpasangan + koreksi Holm); {fmt(sig['Oracle ekstraktif']['selisih rat
 tidak signifikan (p = {fmt(sig['Oracle ekstraktif']['p (Holm)'], 3)}); kesetaraan dalam ±2 poin belum terbukti.
 
 **Simulasi seleksi referensi.** Query = TLDR referensi terakhir tiap paper test, ranking TF-IDF di antara {n_uji} paper.
-Recall@10 TLDR + abstrak {fmt(alat['Recall@10'], 2)}% (95% CI {fmt(alat['R@10 CI low'], 2)}–{fmt(alat['R@10 CI high'], 2)}),
-abstrak lengkap {fmt(ab['Recall@10'], 2)}%, TLDR saja {fmt(sr[R['model']]['Recall@10'], 2)}%. Waktu baca diestimasi
+Recall@10 TLDR + abstrak {fmt(ALAT['Recall@10'], 2)}% (95% CI {fmt(ALAT['R@10 CI low'], 2)}–{fmt(ALAT['R@10 CI high'], 2)}),
+abstrak lengkap {fmt(AB['Recall@10'], 2)}%, TLDR saja {fmt(SR[R['model']]['Recall@10'], 2)}%. Waktu baca diestimasi
 {core.WPM} kata/menit.
 
 **Kesesuaian fakta (proksi otomatis).** {fmt(fp['angka didukung abstrak (%)'], 2)}% angka dan
@@ -293,4 +374,5 @@ variasi acak. Query simulasi adalah TLDR referensi, bukan topik skripsi sungguha
                    "lebih besar daripada efek jumlah data di rentang ini.")
         st.dataframe(lc, hide_index=True, use_container_width=True)
 
-st.caption("UAS Machine Learning · Kelompok 2 · Teknik Informatika FMIPA Universitas Padjadjaran")
+st.markdown("<div class='note' style='margin-top:2rem'>UAS Machine Learning · Kelompok 2 · Teknik Informatika "
+            "FMIPA Universitas Padjadjaran</div>", unsafe_allow_html=True)

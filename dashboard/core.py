@@ -3,7 +3,10 @@
 Tidak ada kode Streamlit di sini supaya bisa diuji terpisah.
 """
 import json
+import os
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -102,6 +105,36 @@ def search_openalex(query, n=25, from_year=None, timeout=20):
                      "sitasi": w.get("cited_by_count"), "link": w.get("doi") or w.get("id"),
                      "abstrak": abstrak})
     return pd.DataFrame(rows)
+
+
+def search_semantic_scholar(query, n=25, from_year=None, timeout=20):
+    """Cari paper ber-abstrak di Semantic Scholar (tanpa API key, kuota bersama sehingga bisa kena 429)."""
+    params = {"query": query, "limit": min(100, 2 * n),
+              "fields": "title,abstract,year,citationCount,url,externalIds"}
+    if from_year:
+        params["year"] = f"{int(from_year)}-"
+    url = "https://api.semanticscholar.org/graph/v1/paper/search?" + urllib.parse.urlencode(params)
+    headers = {"User-Agent": "UAS-ML-Kelompok2-SciTLDR"}
+    if os.environ.get("S2_API_KEY"):                  # opsional, supaya tidak berbagi kuota
+        headers["x-api-key"] = os.environ["S2_API_KEY"]
+    for coba in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+                hasil = json.load(r).get("data", [])
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or coba == 2:
+                raise
+            time.sleep(2 * (coba + 1))
+    rows = []
+    for w in hasil:
+        abstrak = clean(w.get("abstract"))
+        if len(abstrak.split()) < 30:
+            continue
+        doi = (w.get("externalIds") or {}).get("DOI")
+        rows.append({"judul": clean(w.get("title")), "tahun": w.get("year"), "sitasi": w.get("citationCount"),
+                     "link": f"https://doi.org/{doi}" if doi else w.get("url"), "abstrak": abstrak})
+    return pd.DataFrame(rows).head(n)
 
 
 def load_ringkasan():

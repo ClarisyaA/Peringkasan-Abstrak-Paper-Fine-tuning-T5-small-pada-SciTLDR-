@@ -1,0 +1,7 @@
+,ROUGE-1,ROUGE-2,ROUGE-L,rata2 kata
+Lead-1,31.29,12.33,24.98,20.22
+TextRank,35.51,14.33,27.52,24.87
+Oracle ekstraktif,44.38,23.77,36.71,23.15
+T5-small tanpa fine-tuning,34.51,12.93,25.14,36.41
+T5-small fine-tuned (greedy),42.07,20.8,35.23,22.39
+T5-small fine-tuned (beam=8),42.86,21.77,36.01,22.06

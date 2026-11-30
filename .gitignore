@@ -1,0 +1,9 @@
+# Model (242 MB, melebihi batas GitHub 100 MB) - unduh dari Drive, lihat README
+model/
+# Dataset ada di Google Drive (link di README)
+dataset/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.claude/

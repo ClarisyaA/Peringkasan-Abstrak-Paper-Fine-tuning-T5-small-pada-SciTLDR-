@@ -1,0 +1,9 @@
+representasi,Recall@1,Recall@5,Recall@10,R@10 CI low,R@10 CI high,MRR,kata dibaca/paper,waktu baca 100 paper (menit)
+Abstrak lengkap,68.12,86.89,90.45,88.03,92.72,0.765,162.0,68.1
+Lead-1,25.4,41.42,48.38,44.33,52.27,0.337,20.2,8.5
+TextRank,38.67,56.47,63.27,59.55,67.31,0.47,24.9,10.4
+Oracle ekstraktif,37.38,53.24,60.03,56.63,63.76,0.451,23.1,9.7
+T5-small tanpa fine-tuning,44.66,61.49,69.74,66.5,73.14,0.527,36.4,15.3
+T5-small fine-tuned (greedy),41.26,60.19,66.67,63.11,70.55,0.501,22.4,9.4
+T5-small fine-tuned (beam=8),43.37,60.52,67.8,64.24,71.2,0.517,22.1,9.3
+TLDR T5 + abstrak (dipakai alat),68.28,86.73,90.29,87.86,92.56,0.763,22.1,9.3

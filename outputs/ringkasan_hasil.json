@@ -1,0 +1,367 @@
+{
+  "model": "T5-small fine-tuned (beam=8)",
+  "beam_terpilih": 8,
+  "device": "Tesla T4",
+  "presisi": "fp32",
+  "data": {
+    "train_asli": 1992,
+    "train_dipakai": 1988,
+    "dibuang": 4,
+    "validation": 619,
+    "test": 618
+  },
+  "training": {
+    "epoch_berhenti": 5,
+    "epoch_terbaik": 2,
+    "epoch_termuat": 2,
+    "rouge1_validasi_terbaik": 41.1,
+    "menit": 11.6,
+    "langkah_per_epoch": 249,
+    "warmup": 124
+  },
+  "rouge_test": {
+    "Lead-1": {
+      "ROUGE-1": 31.29,
+      "ROUGE-2": 12.33,
+      "ROUGE-L": 24.98,
+      "rata2 kata": 20.22
+    },
+    "TextRank": {
+      "ROUGE-1": 35.51,
+      "ROUGE-2": 14.33,
+      "ROUGE-L": 27.52,
+      "rata2 kata": 24.87
+    },
+    "Oracle ekstraktif": {
+      "ROUGE-1": 44.38,
+      "ROUGE-2": 23.77,
+      "ROUGE-L": 36.71,
+      "rata2 kata": 23.15
+    },
+    "T5-small tanpa fine-tuning": {
+      "ROUGE-1": 34.51,
+      "ROUGE-2": 12.93,
+      "ROUGE-L": 25.14,
+      "rata2 kata": 36.41
+    },
+    "T5-small fine-tuned (greedy)": {
+      "ROUGE-1": 42.07,
+      "ROUGE-2": 20.8,
+      "ROUGE-L": 35.23,
+      "rata2 kata": 22.39
+    },
+    "T5-small fine-tuned (beam=8)": {
+      "ROUGE-1": 42.86,
+      "ROUGE-2": 21.77,
+      "ROUGE-L": 36.01,
+      "rata2 kata": 22.06
+    }
+  },
+  "rouge1_ci": {
+    "Lead-1": {
+      "ROUGE-1": 31.29,
+      "CI low": 30.2,
+      "CI high": 32.52
+    },
+    "TextRank": {
+      "ROUGE-1": 35.51,
+      "CI low": 34.49,
+      "CI high": 36.85
+    },
+    "Oracle ekstraktif": {
+      "ROUGE-1": 44.38,
+      "CI low": 43.02,
+      "CI high": 45.91
+    },
+    "T5-small tanpa fine-tuning": {
+      "ROUGE-1": 34.51,
+      "CI low": 33.66,
+      "CI high": 35.44
+    },
+    "T5-small fine-tuned (greedy)": {
+      "ROUGE-1": 42.07,
+      "CI low": 40.85,
+      "CI high": 43.43
+    },
+    "T5-small fine-tuned (beam=8)": {
+      "ROUGE-1": 42.86,
+      "CI low": 41.64,
+      "CI high": 44.28
+    }
+  },
+  "signifikansi": [
+    {
+      "vs": "Lead-1",
+      "selisih rata2 ROUGE-1": 11.57,
+      "T5 menang/kalah": "426/130",
+      "p (raw)": 1.5756933014164374e-46,
+      "p (Holm)": 7.878466507082187e-46,
+      "signifikan (0,05)": true
+    },
+    {
+      "vs": "TextRank",
+      "selisih rata2 ROUGE-1": 7.34,
+      "T5 menang/kalah": "388/179",
+      "p (raw)": 1.3654961840416355e-24,
+      "p (Holm)": 4.096488552124907e-24,
+      "signifikan (0,05)": true
+    },
+    {
+      "vs": "Oracle ekstraktif",
+      "selisih rata2 ROUGE-1": -1.52,
+      "T5 menang/kalah": "259/275",
+      "p (raw)": 0.05833030723157792,
+      "p (Holm)": 0.11666061446315584,
+      "signifikan (0,05)": false
+    },
+    {
+      "vs": "T5-small tanpa fine-tuning",
+      "selisih rata2 ROUGE-1": 8.34,
+      "T5 menang/kalah": "421/193",
+      "p (raw)": 1.2732253192728356e-31,
+      "p (Holm)": 5.0929012770913425e-31,
+      "signifikan (0,05)": true
+    },
+    {
+      "vs": "T5-small fine-tuned (greedy)",
+      "selisih rata2 ROUGE-1": 0.79,
+      "T5 menang/kalah": "182/153",
+      "p (raw)": 0.2687306568816814,
+      "p (Holm)": 0.2687306568816814,
+      "signifikan (0,05)": false
+    }
+  ],
+  "ekuivalensi_oracle": {
+    "selisih": -1.5234130425098507,
+    "ci90": [
+      -2.4667909605672067,
+      -0.6597039150381733
+    ],
+    "margin": 2.0,
+    "setara": false
+  },
+  "faktual_proksi": [
+    {
+      "model": "TextRank",
+      "angka didukung abstrak (%)": 84.7,
+      "istilah didukung abstrak (%)": 100.0,
+      "ringkasan yang memuat angka": 55,
+      "novel bigram (%)": 0.0
+    },
+    {
+      "model": "T5-small tanpa fine-tuning",
+      "angka didukung abstrak (%)": 81.25,
+      "istilah didukung abstrak (%)": 99.22,
+      "ringkasan yang memuat angka": 48,
+      "novel bigram (%)": 9.06
+    },
+    {
+      "model": "T5-small fine-tuned (beam=8)",
+      "angka didukung abstrak (%)": 80.36,
+      "istilah didukung abstrak (%)": 100.0,
+      "ringkasan yang memuat angka": 28,
+      "novel bigram (%)": 5.09
+    }
+  ],
+  "faktual_manual": null,
+  "seleksi_referensi": {
+    "Abstrak lengkap": {
+      "Recall@1": 68.12,
+      "Recall@5": 86.89,
+      "Recall@10": 90.45,
+      "R@10 CI low": 88.03,
+      "R@10 CI high": 92.72,
+      "MRR": 0.765,
+      "kata dibaca/paper": 162.0,
+      "waktu baca 100 paper (menit)": 68.1
+    },
+    "Lead-1": {
+      "Recall@1": 25.4,
+      "Recall@5": 41.42,
+      "Recall@10": 48.38,
+      "R@10 CI low": 44.33,
+      "R@10 CI high": 52.27,
+      "MRR": 0.337,
+      "kata dibaca/paper": 20.2,
+      "waktu baca 100 paper (menit)": 8.5
+    },
+    "TextRank": {
+      "Recall@1": 38.67,
+      "Recall@5": 56.47,
+      "Recall@10": 63.27,
+      "R@10 CI low": 59.55,
+      "R@10 CI high": 67.31,
+      "MRR": 0.47,
+      "kata dibaca/paper": 24.9,
+      "waktu baca 100 paper (menit)": 10.4
+    },
+    "Oracle ekstraktif": {
+      "Recall@1": 37.38,
+      "Recall@5": 53.24,
+      "Recall@10": 60.03,
+      "R@10 CI low": 56.63,
+      "R@10 CI high": 63.76,
+      "MRR": 0.451,
+      "kata dibaca/paper": 23.1,
+      "waktu baca 100 paper (menit)": 9.7
+    },
+    "T5-small tanpa fine-tuning": {
+      "Recall@1": 44.66,
+      "Recall@5": 61.49,
+      "Recall@10": 69.74,
+      "R@10 CI low": 66.5,
+      "R@10 CI high": 73.14,
+      "MRR": 0.527,
+      "kata dibaca/paper": 36.4,
+      "waktu baca 100 paper (menit)": 15.3
+    },
+    "T5-small fine-tuned (greedy)": {
+      "Recall@1": 41.26,
+      "Recall@5": 60.19,
+      "Recall@10": 66.67,
+      "R@10 CI low": 63.11,
+      "R@10 CI high": 70.55,
+      "MRR": 0.501,
+      "kata dibaca/paper": 22.4,
+      "waktu baca 100 paper (menit)": 9.4
+    },
+    "T5-small fine-tuned (beam=8)": {
+      "Recall@1": 43.37,
+      "Recall@5": 60.52,
+      "Recall@10": 67.8,
+      "R@10 CI low": 64.24,
+      "R@10 CI high": 71.2,
+      "MRR": 0.517,
+      "kata dibaca/paper": 22.1,
+      "waktu baca 100 paper (menit)": 9.3
+    },
+    "TLDR T5 + abstrak (dipakai alat)": {
+      "Recall@1": 68.28,
+      "Recall@5": 86.73,
+      "Recall@10": 90.29,
+      "R@10 CI low": 87.86,
+      "R@10 CI high": 92.56,
+      "MRR": 0.763,
+      "kata dibaca/paper": 22.1,
+      "waktu baca 100 paper (menit)": 9.3
+    }
+  },
+  "pemilihan_beam_validasi": [
+    {
+      "num_beams": 1,
+      "ROUGE-1": 40.67,
+      "ROUGE-2": 19.58,
+      "ROUGE-L": 33.99,
+      "rata2 kata": 22.5,
+      "detik/paper": 0.0495
+    },
+    {
+      "num_beams": 2,
+      "ROUGE-1": 41.13,
+      "ROUGE-2": 20.17,
+      "ROUGE-L": 34.37,
+      "rata2 kata": 22.7,
+      "detik/paper": 0.0666
+    },
+    {
+      "num_beams": 4,
+      "ROUGE-1": 41.1,
+      "ROUGE-2": 20.38,
+      "ROUGE-L": 34.41,
+      "rata2 kata": 22.6,
+      "detik/paper": 0.0821
+    },
+    {
+      "num_beams": 8,
+      "ROUGE-1": 41.17,
+      "ROUGE-2": 20.41,
+      "ROUGE-L": 34.39,
+      "rata2 kata": 22.6,
+      "detik/paper": 0.1446
+    }
+  ],
+  "ablasi_decoding_test": [
+    {
+      "num_beams": 1,
+      "ROUGE-1": 42.07,
+      "ROUGE-2": 20.8,
+      "ROUGE-L": 35.23,
+      "rata2 kata": 22.4,
+      "detik/paper": 0.0627
+    },
+    {
+      "num_beams": 2,
+      "ROUGE-1": 42.6,
+      "ROUGE-2": 21.51,
+      "ROUGE-L": 35.65,
+      "rata2 kata": 22.4,
+      "detik/paper": 0.0746
+    },
+    {
+      "num_beams": 4,
+      "ROUGE-1": 42.64,
+      "ROUGE-2": 21.51,
+      "ROUGE-L": 35.79,
+      "rata2 kata": 22.0,
+      "detik/paper": 0.08
+    },
+    {
+      "num_beams": 8,
+      "ROUGE-1": 42.86,
+      "ROUGE-2": 21.77,
+      "ROUGE-L": 36.01,
+      "rata2 kata": 22.1,
+      "detik/paper": 0.1354
+    }
+  ],
+  "learning_curve": [
+    {
+      "fraksi train": 0.25,
+      "n train": 497,
+      "ROUGE-1": 41.97,
+      "ROUGE-2": 20.68,
+      "ROUGE-L": 35.01,
+      "menit training": 14.6
+    },
+    {
+      "fraksi train": 0.5,
+      "n train": 994,
+      "ROUGE-1": 43.05,
+      "ROUGE-2": 21.84,
+      "ROUGE-L": 35.99,
+      "menit training": 13.4
+    },
+    {
+      "fraksi train": 1.0,
+      "n train": 1988,
+      "ROUGE-1": 42.86,
+      "ROUGE-2": 21.77,
+      "ROUGE-L": 36.01,
+      "menit training": 11.6
+    }
+  ],
+  "variasi_seed": [
+    {
+      "seed": 42,
+      "ROUGE-1": 42.86,
+      "ROUGE-2": 21.77,
+      "ROUGE-L": 36.01
+    }
+  ],
+  "efisiensi": [
+    {
+      "metode": "TextRank",
+      "parameter dilatih": 0,
+      "training (menit)": 0.0,
+      "inferensi (detik/paper)": 0.0044,
+      "hardware": "CPU"
+    },
+    {
+      "metode": "T5-small fine-tuned (beam=8)",
+      "parameter dilatih": 60506624,
+      "training (menit)": 11.6,
+      "inferensi (detik/paper)": 0.1317,
+      "hardware": "Tesla T4"
+    }
+  ]
+}

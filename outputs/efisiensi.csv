@@ -1,0 +1,3 @@
+metode,parameter dilatih,training (menit),inferensi (detik/paper),hardware
+TextRank,0,0.0,0.0044,CPU
+T5-small fine-tuned (beam=8),60506624,11.6,0.1317,Tesla T4

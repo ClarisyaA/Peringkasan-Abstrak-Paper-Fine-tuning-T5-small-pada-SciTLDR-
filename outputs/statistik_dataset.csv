@@ -1,0 +1,4 @@
+split,jumlah,rata2_kata_abstrak,rata2_kata_tldr,rata2_kalimat_abstrak,rata2_jumlah_tldr,rasio_kompresi
+train,1988,158.77,19.28,7.17,1.0,8.2
+validation,619,159.03,18.96,7.25,2.35,8.4
+test,618,162.04,18.85,7.86,3.18,8.6

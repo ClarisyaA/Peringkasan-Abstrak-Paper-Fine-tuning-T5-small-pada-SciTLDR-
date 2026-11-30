@@ -1,0 +1,4 @@
+model,angka didukung abstrak (%),istilah didukung abstrak (%),ringkasan yang memuat angka,novel bigram (%)
+TextRank,84.7,100.0,55,0.0
+T5-small tanpa fine-tuning,81.25,99.22,48,9.06
+T5-small fine-tuned (beam=8),80.36,100.0,28,5.09

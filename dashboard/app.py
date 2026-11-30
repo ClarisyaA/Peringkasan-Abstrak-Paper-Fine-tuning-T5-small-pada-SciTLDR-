@@ -14,6 +14,7 @@ import core
 AKSEN, ABU, TINTA, REDUP = "#2f5bd3", "#c9c5ba", "#1c1f26", "#6b6a63"
 CONTOH_TOPIK = "graph neural networks for node classification and representation learning"
 NAMA_ALAT = "TLDR T5 + abstrak (dipakai alat)"
+PRATINJAU = 35   # jumlah kata abstrak yang ditampilkan sebelum dibuka penuh
 
 st.set_page_config(page_title="Asisten Seleksi Referensi", page_icon=":material/menu_book:", layout="centered")
 st.markdown("""<style>
@@ -49,6 +50,11 @@ st.markdown("""<style>
 .ptitle a:hover {color: #2f5bd3; border-color: #2f5bd3;}
 .tldr {font-size: 1.08rem; line-height: 1.6; color: #1c1f26;}
 .note {font-size: .85rem; color: #6b6a63;}
+.abs {margin-top: .7rem; padding-top: .65rem; border-top: 1px dashed #e3dfd5; font-size: .92rem; line-height: 1.6;
+      color: #46454f;}
+.abs span {display: block; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 600;
+           color: #8a887f; margin-bottom: .2rem;}
+.human {margin-top: .55rem; font-size: .85rem; color: #6b6a63; font-style: italic;}
 div[data-testid="stLayoutWrapper"] > div[data-testid="stVerticalBlock"]:has(.card) {background: #fff; border-radius: 14px;
   box-shadow: 0 1px 2px rgba(28,31,38,.04);}
 button[data-baseweb="tab"] p {font-size: .98rem; font-weight: 600;}
@@ -212,16 +218,24 @@ with tab_alat:
                      f"</span>kecocokan {fmt(p.relevansi, 2)}</span>" if p.relevansi > 0
                      else "<span class='match'>tidak ada kata dari topikmu</span>")
             judul = e(p.judul) if pd.isna(p.get("link")) else f"<a href='{e(p.link)}' target='_blank'>{e(p.judul)}</a>"
+            kunci = f"full_{hid}_{i}"
+            penuh = st.session_state.get(kunci, False)
+            kata = p.abstrak.split()
+            pendek = len(kata) <= PRATINJAU
+            abstrak = p.abstrak if penuh or pendek else " ".join(kata[:PRATINJAU]) + " …"
+            manusia = (f"<div class='human'>Ringkasan versi manusia: {e(p.tldr_manusia)}</div>"
+                       if penuh and pd.notna(p.get("tldr_manusia")) else "")
             with st.container(border=True):
                 st.markdown(f"""<div class='card'><div class='rank'>{i + 1}</div><div class='body'>
                     <div class='chips'>{''.join(f'<span class="chip">{e(c)}</span>' for c in chips)}{cocok}</div>
-                    <div class='ptitle'>{judul}</div><div class='tldr'>{e(p.tldr)}</div></div></div>""",
+                    <div class='ptitle'>{judul}</div><div class='tldr'>{e(p.tldr)}</div>
+                    <div class='abs'><span>Abstrak</span>{e(abstrak)}</div>{manusia}</div></div>""",
                             unsafe_allow_html=True)
                 a, b = st.columns([3, 1.4])
-                with a.expander("Lihat abstrak"):
-                    st.write(p.abstrak)
-                    if pd.notna(p.get("tldr_manusia")):
-                        st.caption(f"Sebagai pembanding, ringkasan yang ditulis manusia: {p.tldr_manusia}")
+                if not pendek:
+                    a.button("Tutup abstrak lengkap" if penuh else "Lihat abstrak lengkap", key=f"btn_{kunci}",
+                             type="tertiary", icon=":material/unfold_less:" if penuh else ":material/unfold_more:",
+                             on_click=lambda k=kunci: st.session_state.update({k: not st.session_state.get(k, False)}))
                 b.checkbox("Simpan ke daftar baca", key=f"pilih_{hid}_{i}")
 
         pilih = [i for i in hasil.index if st.session_state.get(f"pilih_{hid}_{i}")]

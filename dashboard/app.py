@@ -102,6 +102,22 @@ def cari(db, q, n, tahun):
     return f(q, n, tahun).assign(sumber=db)
 
 
+class Batal(Exception):
+    """Hentikan proses meringkas saja; tab lain tetap tampil (st.stop akan mengosongkannya)."""
+
+
+# Daftar baca: {abstrak: data paper}. Tetap tersimpan walau mencari topik lain, selama halaman tidak ditutup.
+DAFTAR = st.session_state.setdefault("daftar", {})
+
+
+def ubah_daftar(kunci, paper):
+    if st.session_state[kunci]:
+        DAFTAR[paper["abstrak"]] = paper
+        st.toast("Tersimpan di tab Daftar baca", icon=":material/bookmark_added:")
+    else:
+        DAFTAR.pop(paper["abstrak"], None)
+
+
 R = core.load_ringkasan()
 SR = R["seleksi_referensi"]
 AB, ALAT = SR["Abstrak lengkap"], SR[NAMA_ALAT]
@@ -117,7 +133,7 @@ stats([(f"{fmt(AB['waktu baca 100 paper (menit)'], 0)} → {fmt(ALAT['waktu baca
        (f"{round(ALAT['Recall@10'])} dari 100", "paper yang dicari tetap di 10 teratas"),
        (f"± {fmt(ALAT['kata dibaca/paper'], 0)} kata", f"per ringkasan, dari ± {fmt(AB['kata dibaca/paper'], 0)} kata abstrak")])
 
-tab_alat, tab_bukti = st.tabs(["Saring referensi", "Seberapa bisa diandalkan?"])
+tab_alat, tab_daftar, tab_bukti = st.tabs(["Saring referensi", "Daftar baca", "Seberapa bisa diandalkan?"])
 
 # =====================================================================
 with tab_alat:
@@ -158,12 +174,12 @@ with tab_alat:
                     df = cari(db, core.clean(kueri) or topik, int(jumlah), int(tahun))
                 if df.empty:
                     st.info("Tidak ada paper yang ditemukan. Coba kata kunci yang lebih umum atau tahun yang lebih awal.")
-                    st.stop()
+                    raise Batal
             elif sumber == "Tempel abstrak":
                 abstracts = core.split_pasted(teks)
                 if not abstracts:
                     st.info("Tempel minimal satu abstrak dulu.")
-                    st.stop()
+                    raise Batal
                 df = pd.DataFrame({"judul": [f"Abstrak {i}" for i in range(1, len(abstracts) + 1)],
                                    "abstrak": abstracts})
             else:
@@ -180,13 +196,15 @@ with tab_alat:
                 except OSError:
                     st.error("Model peringkas belum bisa diunduh, jadi paper belum bisa diringkas. Coba lagi nanti, "
                              "atau pakai *Contoh paper* yang ringkasannya sudah disiapkan.")
-                    st.stop()
+                    raise Batal
             if "tldr" not in df:
-                with st.spinner(f"Meringkas {len(df)} paper... (sekitar 1 detik per paper)"):
+                with st.spinner(f"Meringkas {len(df)} paper... (beberapa detik per paper, mohon tunggu)"):
                     df["tldr"] = tldr_cached(tuple(df.abstrak))
             df["relevansi"] = core.rank(core.clean(topik), df.tldr.tolist(), df.abstrak.tolist())
             st.session_state.hasil = df.sort_values("relevansi", ascending=False).reset_index(drop=True)
             st.session_state.hasil_id = st.session_state.get("hasil_id", 0) + 1
+        except Batal:
+            pass
         except urllib.error.HTTPError as err:
             if err.code == 429:
                 st.error("Semantic Scholar sedang membatasi akses. Tunggu sebentar lalu coba lagi, atau pakai OpenAlex.")
@@ -239,17 +257,40 @@ with tab_alat:
                     a.button("Tutup abstrak lengkap" if penuh else "Lihat abstrak lengkap", key=f"btn_{kunci}",
                              type="tertiary", icon=":material/unfold_less:" if penuh else ":material/unfold_more:",
                              on_click=lambda k=kunci: st.session_state.update({k: not st.session_state.get(k, False)}))
-                b.checkbox("Simpan ke daftar baca", key=f"pilih_{hid}_{i}")
+                pilih = f"pilih_{hid}_{i}"
+                if st.session_state.get(pilih, False) != (p.abstrak in DAFTAR):   # mis. baru dihapus di tab Daftar baca
+                    st.session_state[pilih] = p.abstrak in DAFTAR
+                paper = {k: p.get(k) for k in ["judul", "tahun", "link", "tldr", "abstrak"]}
+                b.checkbox("Simpan ke daftar baca", key=pilih, on_change=ubah_daftar, args=(pilih, paper))
 
-        pilih = [i for i in hasil.index if st.session_state.get(f"pilih_{hid}_{i}")]
-        unduh = hasil.loc[pilih] if pilih else hasil
-        kolom = [c for c in ["judul", "tahun", "link", "relevansi", "tldr", "abstrak"] if c in unduh]
-        st.download_button(f"Unduh daftar baca ({len(pilih)} paper)" if pilih else "Unduh semua hasil (CSV)",
-                           unduh[kolom].to_csv(index=False).encode("utf-8"), "daftar_referensi.csv", "text/csv",
-                           icon=":material/download:", type="primary" if pilih else "secondary")
+        kolom = [c for c in ["judul", "tahun", "link", "relevansi", "tldr", "abstrak"] if c in hasil]
+        st.download_button("Unduh semua hasil (CSV)", hasil[kolom].to_csv(index=False).encode("utf-8-sig"),
+                           "hasil_pencarian.csv", "text/csv", icon=":material/download:")
         st.markdown("<div class='note'>Paling atas = paling banyak kata topikmu yang muncul di ringkasan dan "
                     "abstraknya. Ringkasan ini untuk menyaring, bukan untuk dikutip; kutip dari paper aslinya.</div>",
                     unsafe_allow_html=True)
+
+# =====================================================================
+with tab_daftar:
+    if not DAFTAR:
+        st.write("Daftar bacamu masih kosong. Centang **Simpan ke daftar baca** pada paper di tab *Saring referensi*, "
+                 "lalu papernya muncul di sini.")
+    else:
+        st.write(f"**{len(DAFTAR)} paper** yang ingin kamu baca lengkap.")
+        for i, (kunci, p) in enumerate(list(DAFTAR.items())):
+            judul = e(p["judul"])
+            if pd.notna(p["link"]):
+                judul = f"<a href='{e(p['link'])}' target='_blank'>{judul}</a>"
+            tahun = f"<div class='chips'><span class='chip'>{int(p['tahun'])}</span></div>" if pd.notna(p["tahun"]) else ""
+            with st.container(border=True):
+                st.markdown(f"<div class='card'><div class='body'>{tahun}<div class='ptitle'>{judul}</div>"
+                            f"<div class='tldr'>{e(p['tldr'])}</div></div></div>", unsafe_allow_html=True)
+                st.button("Hapus dari daftar", key=f"hapus_{i}", type="tertiary", icon=":material/close:",
+                          on_click=DAFTAR.pop, args=(kunci, None))
+        st.download_button("Unduh daftar baca (CSV)", pd.DataFrame(DAFTAR.values()).to_csv(index=False).encode("utf-8-sig"),
+                           "daftar_baca.csv", "text/csv", icon=":material/download:", type="primary")
+        st.markdown("<div class='note'>Daftar ini hilang kalau halaman ditutup atau dimuat ulang, jadi unduh dulu "
+                    "sebelum selesai.</div>", unsafe_allow_html=True)
 
 # =====================================================================
 with tab_bukti:

@@ -18,7 +18,7 @@ PRATINJAU = 35   # jumlah kata abstrak yang ditampilkan sebelum dibuka penuh
 
 st.set_page_config(page_title="Asisten Seleksi Referensi", page_icon=":material/menu_book:", layout="centered")
 st.markdown("""<style>
-.block-container {padding-top: 2.2rem; max-width: 860px;}
+.block-container {padding-top: 4.5rem; max-width: 860px;}
 .serif {font-family: 'Fraunces', Georgia, serif;}
 .eyebrow {font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: #6b6a63; font-weight: 600;}
 .hero-title {font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 2.55rem; line-height: 1.12;

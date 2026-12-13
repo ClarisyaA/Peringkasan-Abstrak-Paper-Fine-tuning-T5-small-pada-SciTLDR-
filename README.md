@@ -32,10 +32,10 @@ Mahasiswa tingkat akhir harus menyaring puluhan sampai ratusan calon referensi s
 2. **Notebook (Colab)**&nbsp;  
    UAS\_ML\_Kelompok2\_T5\_SciTLDR.ipynb, sudah di-run dengan output lengkap: [https\://drive.google.com/file/d/1XhVkNQ1F-vcKWg1CR-fdbpZwLpu4y1hb/view?usp=sharing](https://drive.google.com/file/d/1XhVkNQ1F-vcKWg1CR-fdbpZwLpu4y1hb/view?usp=sharing)&nbsp;  
    Cara run ulang: Runtime \> Change runtime type \> T4 GPU \> Run all (±56 menit termasuk learning curve).  
-3. **Paper** (format Hanif Journal of Information Systems, bahasa Inggris)&nbsp;  
-   Google Docs: \<\< link \>\>  
+3. **Paper** (format IEEE, bahasa Inggris)&nbsp;  
+   Google Docs: https://drive.google.com/drive/u/2/folders/1j5z8SBCn-lM9IumQYsAIOfDZbuYdNsWu 
 4. **Presentasi**&nbsp;  
-   PPT: \<\< link \>\>  
+   PPT: https://docs.google.com/presentation/d/153Hjvvaf6u2IH0WNm6meyFUSFt3N2oSt/edit?slide=id.p2&pli=1#slide=id.p2 
 5. **Dashboard "Asisten Seleksi Referensi Skripsi"**&nbsp;  
    Folder: [https\://github.com/ClarisyaA/Peringkasan-Abstrak-Paper-Fine-tuning-T5-small-pada-SciTLDR-/tree/main/dashboard](https://github.com/ClarisyaA/Peringkasan-Abstrak-Paper-Fine-tuning-T5-small-pada-SciTLDR-/tree/main/dashboard) (Streamlit).&nbsp;  
    Alur pakai: tulis topik skripsi → ambil calon referensi (cari otomatis di OpenAlex atau Semantic Scholar, tempel abstrak sendiri, atau contoh 618 paper uji SciTLDR) → dashboard menulis TLDR dengan T5-small fine-tuned (beam 8, sama dengan notebook) dan mengurutkan paper dengan kemiripan TF-IDF antara topik dan TLDR + abstrak → centang paper yang mau dibaca lengkap dan unduh daftarnya sebagai CSV. Tab *Seberapa bisa dipercaya?* menampilkan hasil evaluasi yang dibaca langsung dari `outputs/ringkasan_hasil.json`.

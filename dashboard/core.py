@@ -108,12 +108,15 @@ def _abstract_from_index(inv):
 
 
 def search_openalex(query, n=25, from_year=None, timeout=20):
-    """Cari paper ber-abstrak di OpenAlex (gratis, tanpa API key)."""
+    """Cari paper ber-abstrak di OpenAlex. Tanpa API key kuotanya kecil dan dihitung per alamat IP,
+    jadi di server bersama (Streamlit Cloud) bisa cepat habis; isi OPENALEX_API_KEY bila punya."""
     filt = "has_abstract:true"
     if from_year:
         filt += f",from_publication_date:{int(from_year)}-01-01"
     params = {"search": query, "per_page": n, "filter": filt,
               "select": "id,doi,title,publication_year,cited_by_count,abstract_inverted_index"}
+    if os.environ.get("OPENALEX_API_KEY"):
+        params["api_key"] = os.environ["OPENALEX_API_KEY"]
     url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "UAS-ML-Kelompok2-SciTLDR"})
     with urllib.request.urlopen(req, timeout=timeout) as r:

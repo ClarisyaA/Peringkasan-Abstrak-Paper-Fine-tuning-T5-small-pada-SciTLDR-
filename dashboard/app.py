@@ -153,8 +153,8 @@ with tab_alat:
         c2, c3 = st.columns(2)
         jumlah = c2.slider("Jumlah paper", 5, 50, 25, step=5)
         tahun = c3.number_input("Terbit sejak", 1990, 2026, 2018)
-        st.markdown("<div class='note'>Hanya paper yang punya abstrak yang diambil. Semantic Scholar tanpa API key "
-                    "berbagi kuota dengan pengguna lain, jadi kadang perlu dicoba ulang.</div>", unsafe_allow_html=True)
+        st.markdown("<div class='note'>Hanya paper yang punya abstrak yang diambil. Kedua database punya kuota "
+                    "harian gratis; kalau yang dipilih sedang menolak, dashboard otomatis mencoba yang satunya.</div>", unsafe_allow_html=True)
     elif sumber == "Tempel abstrak":
         teks = st.text_area("Abstrak", height=220, label_visibility="collapsed",
                             placeholder="Tempel abstrak paper pertama...\n\nPisahkan tiap paper dengan satu baris "
@@ -170,8 +170,25 @@ with tab_alat:
                  disabled=not core.clean(topik)):
         try:
             if sumber == "Cari otomatis":
-                with st.spinner(f"Mencari paper di {db}..."):
-                    df = cari(db, core.clean(kueri) or topik, int(jumlah), int(tahun))
+                lain = "Semantic Scholar" if db == "OpenAlex" else "OpenAlex"
+                q = core.clean(kueri) or topik
+                try:
+                    with st.spinner(f"Mencari paper di {db}..."):
+                        df = cari(db, q, int(jumlah), int(tahun))
+                except urllib.error.HTTPError as err:
+                    if err.code != 429:
+                        raise
+                    # kuota database ini habis: coba database satunya sebelum menyerah
+                    try:
+                        with st.spinner(f"{db} sedang membatasi akses, mencoba {lain}..."):
+                            df = cari(lain, q, int(jumlah), int(tahun))
+                    except urllib.error.HTTPError as err2:
+                        if err2.code != 429:
+                            raise
+                        st.error(f"{db} dan {lain} sedang membatasi akses (kuota harian gratis di server ini habis). "
+                                 "Coba lagi nanti, tempel abstrak sendiri, atau pakai *Contoh paper*.")
+                        raise Batal
+                    st.info(f"{db} sedang membatasi akses, jadi paper diambil dari {lain}.")
                 if df.empty:
                     st.info("Tidak ada paper yang ditemukan. Coba kata kunci yang lebih umum atau tahun yang lebih awal.")
                     raise Batal
@@ -206,10 +223,7 @@ with tab_alat:
         except Batal:
             pass
         except urllib.error.HTTPError as err:
-            if err.code == 429:
-                st.error("Semantic Scholar sedang membatasi akses. Tunggu sebentar lalu coba lagi, atau pakai OpenAlex.")
-            else:
-                st.error(f"Database menolak permintaan (HTTP {err.code}). Coba database lain.")
+            st.error(f"Database menolak permintaan (HTTP {err.code}). Coba database lain.")
         except OSError:
             st.error("Tidak bisa terhubung ke database paper. Periksa koneksi internet, atau tempel abstrak sendiri.")
 
